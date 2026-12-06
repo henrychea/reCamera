@@ -9,7 +9,7 @@ import IOKit
 import IOKit.usb
 import os
 
-private let log = Logger(subsystem: "net.codecrete.CamControl", category: "USBRegistry")
+private let log = Logger(subsystem: "com.henrychea.reCamera", category: "USBRegistry")
 
 /// Registry of connected USB devices.
 ///
@@ -24,7 +24,7 @@ final class USBRegistry: @unchecked Sendable {
     /// The app-wide registry instance.
     static let shared = USBRegistry()
 
-    private let queue = DispatchQueue(label: "net.codecrete.CamControl.usb-registry")
+    private let queue = DispatchQueue(label: "com.henrychea.reCamera.usb-registry")
     private var notifyPort: IONotificationPortRef?
     private var connectedIter: io_iterator_t = 0
     private var disconnectedIter: io_iterator_t = 0

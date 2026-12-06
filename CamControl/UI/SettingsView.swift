@@ -1,8 +1,7 @@
 //
 //  SettingsView.swift
-//  The Settings scene (Cmd+, / menu bar → Settings…): a Launch-at-Login toggle over
-//  `SMAppService`. Off by default — the user opts in, per HIG guidance against silently
-//  adding login items.
+//  The Settings scene (Cmd+, / menu bar → Settings…): Launch at Login over `SMAppService`, plus
+//  the trackpad-haptics and viewfinder-HUD preferences. All settings are app-wide.
 //
 
 import AppKit
@@ -10,13 +9,16 @@ import ServiceManagement
 import SwiftUI
 import os
 
-private let log = Logger(subsystem: "net.codecrete.CamControl", category: "Settings")
+private let log = Logger(subsystem: "com.henrychea.reCamera", category: "Settings")
 
 struct SettingsView: View {
     /// The login item's status as last read from `SMAppService`. The system doesn't push
     /// changes, so it is re-read on appear and whenever the app becomes active (e.g. on
     /// returning from System Settings › Login Items).
     @State private var status: SMAppService.Status
+
+    @AppStorage("hapticDetentsEnabled") private var hapticDetents = true
+    @AppStorage("hudHoverOnly") private var hudHoverOnly = false
 
     init(status: SMAppService.Status = SMAppService.mainApp.status) {
         _status = State(initialValue: status)
@@ -26,7 +28,13 @@ struct SettingsView: View {
         Form {
             Section {
                 Toggle(isOn: launchAtLoginBinding) {
-                    Text("Launch at login")
+                    Label {
+                        Text("Launch at Login")
+                    } icon: {
+                        Image(systemName: "power.circle.fill")
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(.tint)
+                    }
                     Text("To automatically re-apply saved settings to connected cameras, this application must be running. Launch it when you log in so that it runs in the background.")
                 }
                 if status == .requiresApproval {
@@ -43,10 +51,37 @@ struct SettingsView: View {
                         }
                     }
                 }
+            } header: {
+                Text("General")
+            }
+
+            Section {
+                Toggle(isOn: $hapticDetents) {
+                    Label {
+                        Text("Haptic detents on Trackpad")
+                    } icon: {
+                        Image(systemName: "hand.tap.fill")
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text("Fires Force Touch alignment feedback at default ticks and track endpoints.")
+                }
+                Toggle(isOn: $hudHoverOnly) {
+                    Label {
+                        Text("Show viewfinder HUD on hover only")
+                    } icon: {
+                        Image(systemName: "eye.fill")
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text("Fades the grid, mirror, and resolution controls when the pointer leaves the preview.")
+                }
+            } header: {
+                Text("Controls & Viewfinder")
             }
         }
         .formStyle(.grouped)
-        .frame(width: 380)
+        .frame(width: 420)
         .fixedSize()
         .onAppear(perform: refreshStatus)
         .onReceive(NotificationCenter.default.publisher(

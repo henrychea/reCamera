@@ -12,7 +12,7 @@
 import Foundation
 import os
 
-private let log = Logger(subsystem: "net.codecrete.CamControl", category: "ProfileStore")
+private let log = Logger(subsystem: "com.henrychea.reCamera", category: "ProfileStore")
 
 /// One camera's persisted profile. `snapshot` maps `ControlID.rawValue` → native value
 /// (only currently-supported controls; White Balance contributes both Auto and Temp).
@@ -55,11 +55,11 @@ final class ProfileStore {
     private let url: URL
     private var profiles: [String: Profile]
 
-    /// `directory` is injectable for tests; production uses Application Support/CamControl.
+    /// `directory` is injectable for tests; production uses Application Support/reCamera.
     init(directory: URL? = nil) {
         let dir = directory ?? FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("CamControl", isDirectory: true)
+            .appendingPathComponent("reCamera", isDirectory: true)
         self.url = dir.appendingPathComponent("profiles.json")
         self.profiles = Self.load(from: url)
     }

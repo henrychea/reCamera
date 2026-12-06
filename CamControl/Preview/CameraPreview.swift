@@ -16,7 +16,7 @@ import SwiftUI
 import AVFoundation
 import os
 
-private let log = Logger(subsystem: "net.codecrete.CamControl", category: "Preview")
+private let log = Logger(subsystem: "com.henrychea.reCamera", category: "Preview")
 
 /// Owns the capture session for the preview. `@unchecked Sendable`: every access to
 /// `session` happens on `queue` (or is the one-time main-thread layer hookup), upholding
@@ -24,12 +24,19 @@ private let log = Logger(subsystem: "net.codecrete.CamControl", category: "Previ
 /// The one exception is `aspectRatio`, which is only written and read on the main thread.
 @Observable
 final class PreviewSession: @unchecked Sendable {
+    /// Pixel dimensions of the active format, or `nil` when unknown. Main thread only.
+    private(set) var dimensions: CGSize?
     /// Width / height of the current camera's video, or `nil` if there's no camera or its
     /// format is unknown. Main thread only.
     private(set) var aspectRatio: CGFloat?
+    /// "1920×1080" label for the active format, when known.
+    var resolutionLabel: String? {
+        guard let dimensions, dimensions.width > 0, dimensions.height > 0 else { return nil }
+        return "\(Int(dimensions.width.rounded()))×\(Int(dimensions.height.rounded()))"
+    }
 
     @ObservationIgnored let session = AVCaptureSession()
-    @ObservationIgnored private let queue = DispatchQueue(label: "net.codecrete.CamControl.previewSession")
+    @ObservationIgnored private let queue = DispatchQueue(label: "com.henrychea.reCamera.previewSession")
     @ObservationIgnored private var currentDeviceID: String?
     /// KVO on the current device's `activeFormat`. Queue only.
     @ObservationIgnored private var formatObservation: NSKeyValueObservation?
@@ -64,13 +71,18 @@ final class PreviewSession: @unchecked Sendable {
     /// order on the main queue, so the latest device's value always lands last.
     private func publishAspectRatio(of format: AVCaptureDevice.Format?) {
         var ratio: CGFloat?
+        var size: CGSize?
         if let format {
-            let size = CMVideoFormatDescriptionGetPresentationDimensions(
+            let presentationSize = CMVideoFormatDescriptionGetPresentationDimensions(
                 format.formatDescription, usePixelAspectRatio: true, useCleanAperture: false)
-            if size.width > 0, size.height > 0 { ratio = size.width / size.height }
+            if presentationSize.width > 0, presentationSize.height > 0 {
+                ratio = presentationSize.width / presentationSize.height
+                size = presentationSize
+            }
         }
         DispatchQueue.main.async { [self] in
             if aspectRatio != ratio { aspectRatio = ratio }
+            if dimensions != size { dimensions = size }
         }
     }
 

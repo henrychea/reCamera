@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="barrel" cx="42%" cy="34%" r="78%">
+      <stop offset="0" stop-color="#3A4048"/>
+      <stop offset="0.42" stop-color="#23272E"/>
+      <stop offset="0.78" stop-color="#16191E"/>
+      <stop offset="1" stop-color="#0C0E12"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#F2F5FA" stop-opacity="0.72"/>
+      <stop offset="0.35" stop-color="#C8D0DC" stop-opacity="0.28"/>
+      <stop offset="0.62" stop-color="#6E7784" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#E2E6F0" stop-opacity="0.32"/>
+    </linearGradient>
+  </defs>
+  <circle cx="512" cy="512" r="336" fill="url(#barrel)"/>
+  <circle cx="512" cy="512" r="336" fill="none" stroke="url(#rim)" stroke-width="7"/>
+  <circle cx="512" cy="512" r="322" fill="none" stroke="#05070A" stroke-opacity="0.85" stroke-width="10"/>
+  <g fill="none" stroke="#E2E6F0" stroke-opacity="0.30" stroke-width="8" stroke-linecap="round">
+    <path d="M160 238 V176 A16 16 0 0 1 176 160 H238"/>
+    <path d="M786 160 H848 A16 16 0 0 1 864 176 V238"/>
+    <path d="M864 786 V848 A16 16 0 0 1 848 864 H786"/>
+    <path d="M238 864 H176 A16 16 0 0 1 160 848 V786"/>
+  </g>
+</svg>

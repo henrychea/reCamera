@@ -40,18 +40,19 @@ struct CamControlApp: App {
     }
 
     var body: some Scene {
-        Window("CamControl", id: "main") {
+        Window("re:Camera", id: "main") {
             ContentView()
                 .environment(model)
         }
-        // Window size limits come from ContentView's frame bounds: fixed width, height
-        // user-resizable above a floor.
-        .windowResizability(.contentSize)
+        // Size limits come from ContentView's frame bounds (min 520×580); the user resizes
+        // freely above them, which is what makes the wide studio split reachable.
+        .windowResizability(.contentMinSize)
+        .defaultSize(width: WindowMetrics.defaultWidth, height: WindowMetrics.preferredHeight)
 
         // Always visible — the app's stable home, and the only handle on it while the main
         // window is closed and the app is a Dock-less accessory.
-        MenuBarExtra("CamControl", image: "StatusIcon") {
-            MenuBarMenu()
+        MenuBarExtra("re:Camera", image: "StatusIcon") {
+            MenuBarMenu(model: model)
         }
 
         Settings {
@@ -63,27 +64,71 @@ struct CamControlApp: App {
 /// The status-item dropdown. Open/About/Settings also activate the app: in accessory mode a
 /// window opened from the menu bar would otherwise appear behind the frontmost app.
 private struct MenuBarMenu: View {
+    let model: AppModel
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        Button("Show Main Window") {
+        Section {
+            Label {
+                Text(model.selectedCamera?.name ?? "No camera")
+            } icon: {
+                Image(systemName: "web.camera.fill")
+            }
+            Text(reapplySummary)
+        }
+
+        Button {
             openWindow(id: "main")
             NSApp.activate()
+        } label: {
+            Label("Show re:Camera", systemImage: "macwindow")
         }
-        // The standard panel picks up the copyright from Info.plist and the link from Credits.rtf.
-        Button("About CamControl") {
-            NSApp.orderFrontStandardAboutPanel()
-            NSApp.activate()
+        .keyboardShortcut("1", modifiers: .command)
+
+        Toggle(isOn: reapplyBinding) {
+            Label("Reapply on Connect", systemImage: "arrow.trianglehead.2.clockwise.rotate.90")
         }
-        Button("Settings…") {
+        .disabled(!model.showsControls)
+
+        Divider()
+
+        Button {
             openSettings()
             NSApp.activate()
+        } label: {
+            Label("Settings…", systemImage: "gearshape")
         }
+        .keyboardShortcut(",", modifiers: .command)
+
+        // The standard panel picks up the copyright from Info.plist and the link from Credits.rtf.
+        Button {
+            NSApp.orderFrontStandardAboutPanel()
+            NSApp.activate()
+        } label: {
+            Label("About re:Camera", systemImage: "info.circle")
+        }
+
         Divider()
-        Button("Quit CamControl") {
+
+        Button {
             NSApp.terminate(nil)
+        } label: {
+            Label("Quit re:Camera", systemImage: "power")
         }
+        .keyboardShortcut("q", modifiers: .command)
+    }
+
+    private var reapplySummary: String {
+        guard let camera = model.selectedCamera else { return "No camera connected" }
+        guard camera.isControllable else { return "Settings can’t be adjusted" }
+        return model.reapplyOnConnect ? "Auto-reapply On" : "Auto-reapply Off"
+    }
+
+    private var reapplyBinding: Binding<Bool> {
+        Binding(
+            get: { model.reapplyOnConnect },
+            set: { model.setReapply($0) })
     }
 }
 

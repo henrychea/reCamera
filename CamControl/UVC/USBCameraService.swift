@@ -25,7 +25,7 @@
 import Foundation
 import os
 
-private let log = Logger(subsystem: "net.codecrete.CamControl", category: "USBCameraService")
+private let log = Logger(subsystem: "com.henrychea.reCamera", category: "USBCameraService")
 
 // MARK: - Identity
 
@@ -55,7 +55,7 @@ actor USBCameraService {
     /// The one serial queue all blocking UVC hardware access is marshalled onto. It is
     /// this actor's executor (`DispatchSerialQueue` conforms to `SerialExecutor`), so
     /// actor-isolated methods run on the queue's own thread and callers just `await`.
-    private static let uvcQueue = DispatchSerialQueue(label: "net.codecrete.CamControl.uvcQueue")
+    private static let uvcQueue = DispatchSerialQueue(label: "com.henrychea.reCamera.uvcQueue")
 
     nonisolated var unownedExecutor: UnownedSerialExecutor {
         Self.uvcQueue.asUnownedSerialExecutor()

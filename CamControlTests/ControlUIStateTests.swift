@@ -127,6 +127,56 @@ struct ControlUIStateTests {
         #expect(unsupported(.zoom).sliderBounds == nil)
     }
 
+    // MARK: - Default position and normalized travel
+
+    @Test func defaultSliderPositionMapsGetDef() {
+        let s = state(.contrast, value: 40, min: 0, max: 100)
+        #expect(s.defaultSliderPosition == 0)
+        let withDefault = ControlUIState(from: ControlSnapshot(
+            id: .contrast,
+            state: ControlState(supported: true, value: 40),
+            range: ControlRange(minimum: 0, maximum: 100, resolution: 1, default: 50)))
+        #expect(withDefault.defaultSliderPosition == 50)
+        #expect(unsupported(.contrast).defaultSliderPosition == nil)
+    }
+
+    @Test func isAtDefaultComparesValueToGetDef() {
+        let range = ControlRange(minimum: 0, maximum: 100, resolution: 1, default: 50)
+        let atDefault = ControlUIState(from: ControlSnapshot(
+            id: .contrast, state: ControlState(supported: true, value: 50), range: range))
+        let modified = ControlUIState(from: ControlSnapshot(
+            id: .contrast, state: ControlState(supported: true, value: 40), range: range))
+        #expect(atDefault.isAtDefault)
+        #expect(!modified.isAtDefault)
+        #expect(unsupported(.contrast).isAtDefault)
+    }
+
+    @Test func normalizedPositionSpansZeroToOne() {
+        #expect(state(.brightness, value: -64, min: -64, max: 64).normalizedPosition == 0)
+        #expect(state(.brightness, value: 64, min: -64, max: 64).normalizedPosition == 1)
+        #expect(state(.brightness, value: 0, min: -64, max: 64).normalizedPosition == 0.5)
+        #expect(unsupported(.brightness).normalizedPosition == 0)
+    }
+
+    @Test func normalizedDefaultPositionTracksGetDef() {
+        let range = ControlRange(minimum: 0, maximum: 100, resolution: 1, default: 25)
+        let s = ControlUIState(from: ControlSnapshot(
+            id: .contrast, state: ControlState(supported: true, value: 40), range: range))
+        let expected = try? #require(s.normalizedDefaultPosition)
+        #expect(abs((expected ?? -1) - 0.25) < 1e-9)
+        #expect(unsupported(.contrast).normalizedDefaultPosition == nil)
+        // Degenerate range has no travel, so no normalized default.
+        #expect(state(.zoom, value: 100, min: 100, max: 100).normalizedDefaultPosition == nil)
+    }
+
+    @Test func normalizedRoundTripHitsNativeValue() {
+        let s = state(.contrast, value: 40, min: 0, max: 100)
+        #expect(s.value(atNormalized: 0) == 0)
+        #expect(s.value(atNormalized: 1) == 100)
+        #expect(s.value(atNormalized: 0.4) == 40)
+        #expect(s.value(atNormalized: 2) == 100)
+    }
+
     // MARK: - Toggle
 
     @Test func toggleIsOnAboveMinimum() {

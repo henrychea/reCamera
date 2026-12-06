@@ -17,6 +17,39 @@ struct ControlUIState: Identifiable {
     /// reconciled to the camera's actual reading by the settle read-back.
     var value: Int64
 
+    /// Slider position of the range's default value (`GET_DEF`); `nil` when unsupported.
+    var defaultSliderPosition: Double? {
+        guard supported, let range else { return nil }
+        return sliderPosition(of: range.default)
+    }
+
+    /// True when the value is the control's default. Unsupported controls count as at default.
+    var isAtDefault: Bool { range.map { value == $0.default } ?? true }
+
+    /// Current value as a fraction (0…1) of the slider's travel; 0 when there is no usable range.
+    var normalizedPosition: Double { normalizedPosition(of: value) }
+
+    /// Default value as a fraction (0…1) of the slider's travel; `nil` when unsupported or degenerate.
+    var normalizedDefaultPosition: Double? {
+        guard let range, sliderBounds != nil else { return nil }
+        return normalizedPosition(of: range.default)
+    }
+
+    /// Fraction (0…1) of the slider's travel at `native`, clamped to the track.
+    func normalizedPosition(of native: Int64) -> Double {
+        guard let bounds = sliderBounds else { return 0 }
+        let span = bounds.upperBound - bounds.lowerBound
+        guard span > 0 else { return 0 }
+        return min(max((sliderPosition(of: native) - bounds.lowerBound) / span, 0), 1)
+    }
+
+    /// Native value at a fraction (0…1) of the slider's travel.
+    func value(atNormalized fraction: Double) -> Int64 {
+        guard let bounds = sliderBounds else { return value }
+        let clamped = min(max(fraction, 0), 1)
+        return value(atSliderPosition: bounds.lowerBound + clamped * (bounds.upperBound - bounds.lowerBound))
+    }
+
     init(from snapshot: ControlSnapshot) {
         self.id = snapshot.id
         self.descriptor = ControlCatalog.descriptor(for: snapshot.id)

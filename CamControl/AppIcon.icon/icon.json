@@ -1,86 +1,76 @@
 {
-  "fill" : {
-    "linear-gradient" : [
-      "srgb:0.96471,0.96863,0.97647,1.00000",
-      "srgb:0.82745,0.84314,0.87059,1.00000"
+  "fill": {
+    "linear-gradient": [
+      "srgb:0.086,0.086,0.102,1.0",
+      "srgb:0.035,0.035,0.043,1.0"
     ]
   },
-  "groups" : [
+  "groups": [
     {
-      "layers" : [
+      "layers": [
         {
-          "glass" : true,
-          "hidden" : false,
-          "image-name" : "6-highlight-optional.svg",
-          "name" : "6-highlight-optional"
+          "glass": true,
+          "hidden": false,
+          "image-name": "4-lens-specular.svg",
+          "name": "4-lens-specular"
         }
       ],
-      "name" : "Highlight",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
+      "name": "Highlight",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.35
       },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.3
+      "translucency": {
+        "enabled": true,
+        "value": 0.15
       }
     },
     {
-      "layers" : [
+      "layers": [
         {
-          "glass" : true,
-          "image-name" : "5-lens-pupil.svg",
-          "name" : "5-lens-pupil"
+          "glass": true,
+          "image-name": "2-optical-ring.svg",
+          "name": "2-optical-ring"
         },
         {
-          "glass" : true,
-          "image-name" : "4-lens-glass.svg",
-          "name" : "4-lens-glass"
-        },
-        {
-          "glass" : true,
-          "image-name" : "3-lens-body.svg",
-          "name" : "3-lens-body"
+          "glass": true,
+          "image-name": "3-lens-glass.svg",
+          "name": "3-lens-glass"
         }
       ],
-      "name" : "Lens",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
+      "name": "Optics",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.45
       },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.3
+      "translucency": {
+        "enabled": true,
+        "value": 0.15
       }
     },
     {
-      "layers" : [
+      "layers": [
         {
-          "glass" : true,
-          "image-name" : "1-ring-amber.svg",
-          "name" : "1-ring-amber"
-        },
-        {
-          "glass" : true,
-          "hidden" : false,
-          "image-name" : "2-ring-blue.svg",
-          "name" : "2-ring-blue"
+          "glass": true,
+          "hidden": false,
+          "image-name": "1-lens-barrel.svg",
+          "name": "1-lens-barrel"
         }
       ],
-      "lighting" : "individual",
-      "name" : "Ring",
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
+      "lighting": "individual",
+      "name": "Barrel",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
       },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.3
+      "translucency": {
+        "enabled": true,
+        "value": 0.12
       }
     }
   ],
-  "supported-platforms" : {
-    "squares" : [
+  "supported-platforms": {
+    "squares": [
       "macOS"
     ]
   }

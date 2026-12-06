@@ -1,6 +1,6 @@
 name: CamControl
 options:
-  bundleIdPrefix: net.codecrete
+  bundleIdPrefix: com.henrychea
   deploymentTarget:
     macOS: "15.0"
   createIntermediateGroups: true
@@ -28,8 +28,8 @@ targets:
       - path: CamControl
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: net.codecrete.CamControl
-        PRODUCT_NAME: CamControl
+        PRODUCT_BUNDLE_IDENTIFIER: com.henrychea.reCamera
+        PRODUCT_NAME: reCamera
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1000"
         INFOPLIST_FILE: CamControl/Info.plist
@@ -58,7 +58,7 @@ targets:
       - path: CamControl/Model/ProfileStore.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: net.codecrete.CamControlTests
+        PRODUCT_BUNDLE_IDENTIFIER: com.henrychea.reCameraTests
         GENERATE_INFOPLIST_FILE: true
 
 schemes:

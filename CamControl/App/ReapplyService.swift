@@ -16,7 +16,7 @@
 
 import os
 
-private let log = Logger(subsystem: "net.codecrete.CamControl", category: "ReapplyService")
+private let log = Logger(subsystem: "com.henrychea.reCamera", category: "ReapplyService")
 
 @MainActor
 final class ReapplyService {

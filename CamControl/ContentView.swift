@@ -1,8 +1,9 @@
 //
 //  ContentView.swift
 //
-//  The main window shell: live preview (sized to the camera's aspect ratio), camera
-//  picker row, the grouped control sections, and the footer.
+//  The main window shell. Adaptive between two layouts: a compact vertical stack (viewfinder on
+//  top, scrollable control cards, pinned footer) below the split threshold, and a wide studio
+//  split (large viewfinder left, 340pt inspector right) at or above it.
 //
 
 import SwiftUI
@@ -10,35 +11,17 @@ import SwiftUI
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.openURL) private var openURL
     @State private var showingResetAlert = false
-    /// Bottom edge of the camera picker row in window coordinates; the empty state starts below it.
-    @State private var pickerRowBottom: CGFloat = 0
 
     var body: some View {
-        VStack(spacing: 0) {
-            previewArea
-            Form {
-                Section {
-                    LabeledContent("Camera") { cameraPicker }
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
-                            pickerRowBottom = $0
-                        }
-                }
-                if model.showsControls {
-                    ControlSectionsView(model: model)
-                }
+        GeometryReader { geo in
+            if geo.size.width >= WindowMetrics.splitThreshold {
+                wideLayout
+            } else {
+                compactLayout(width: geo.size.width)
             }
-            .formStyle(.grouped)
-            // The camera picker stays in its native Form card; the empty state floats centered in
-            // the region below it (non-interactive, so the picker stays live).
-            .overlay { emptyStateView }
-            Divider()
-            footer
         }
-        // With `.windowResizability(.contentSize)` these bounds become the window's size limits:
-        // fixed width, height resizable above the floor.
-        .frame(minWidth: WindowMetrics.width, maxWidth: WindowMetrics.width,
+        .frame(minWidth: WindowMetrics.minWidth, maxWidth: WindowMetrics.maxWidth,
                minHeight: WindowMetrics.minHeight, maxHeight: .infinity)
         .background(WindowAccessor())
         .task {
@@ -55,152 +38,9 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             model.setPreviewActive(phase == .active)
         }
-        // A newly plugged camera can steal the selection while the Reset confirmation is
-        // up; dismiss it so a confirmed reset can't land on a different camera than named.
         .onChange(of: model.selectedCameraID) {
             showingResetAlert = false
         }
-    }
-
-    // MARK: - Preview
-
-    private var previewArea: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 9).fill(Color(white: 0.05))
-            previewContent
-        }
-        // Explicit height so the Form below stays the flexible element: the content width
-        // divided by the aspect ratio, capped so tall formats don't crowd out the controls.
-        .frame(maxWidth: .infinity)
-        .frame(height: min(Self.previewWidth / previewAspectRatio, Self.previewMaxHeight))
-        .clipShape(RoundedRectangle(cornerRadius: 9))
-        .padding([.top, .horizontal], Self.previewPadding)
-    }
-
-    private static let previewPadding: CGFloat = 14
-    private static let previewWidth = WindowMetrics.width - 2 * previewPadding
-    /// Fits 16:9 (299pt) through 4:3 (399pt); taller formats are letterboxed.
-    private static let previewMaxHeight: CGFloat = 400
-
-    /// The camera's aspect ratio while the live preview shows; 16:9 for placeholders or
-    /// when the format is unknown.
-    private var previewAspectRatio: CGFloat {
-        if showsLivePreview, let ratio = model.preview.aspectRatio { return ratio }
-        return 16.0 / 9.0
-    }
-
-    private var showsLivePreview: Bool {
-        model.selectedCamera != nil && model.cameraAccess == .authorized
-    }
-
-    @ViewBuilder
-    private var previewContent: some View {
-        if model.selectedCamera == nil {
-            placeholder(icon: "video.slash",
-                        title: "No Camera Connected",
-                        subtitle: "Connect a USB camera to begin")
-        } else if model.cameraAccess == .denied {
-            placeholder(icon: "lock.fill",
-                        title: "Camera Access Needed",
-                        subtitle: "Allow camera access in System Settings to see the preview") {
-                Button("Open Privacy & Security") { openURL(Self.cameraPrivacySettingsURL) }
-                    .padding(.top, 4)
-            }
-        } else if model.cameraAccess == .restricted {
-            // Blocked by MDM or parental controls: nothing the user can change, so no link.
-            placeholder(icon: "lock.fill",
-                        title: "Camera Access Restricted",
-                        subtitle: "Camera access is restricted on this Mac")
-        } else if showsLivePreview {
-            CameraPreview(session: model.preview.session)
-        }
-        // .notDetermined → black while the access prompt is in flight
-    }
-
-    /// System Settings › Privacy & Security › Camera, where the user can grant access.
-    private static let cameraPrivacySettingsURL =
-        URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera")!
-
-    private func placeholder(
-        icon: String, title: LocalizedStringKey, subtitle: LocalizedStringKey,
-        @ViewBuilder action: () -> some View = { EmptyView() }
-    ) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 30, weight: .light))
-                .foregroundStyle(.white.opacity(0.35))
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.85))
-            Text(subtitle)
-                .font(.system(size: 11.5))
-                .foregroundStyle(.white.opacity(0.45))
-            action()
-        }
-        // The preview area is always dark, so render its controls in dark appearance.
-        .environment(\.colorScheme, .dark)
-        .padding()
-        .multilineTextAlignment(.center)
-    }
-
-    // MARK: - Camera row
-
-    private var cameraPicker: some View {
-        Picker("", selection: selectionBinding) {
-            if model.cameras.isEmpty {
-                Text("No camera").tag(String?.none)
-            }
-            ForEach(model.cameras) { camera in
-                Text(camera.name).tag(String?.some(camera.id))
-            }
-        }
-        .labelsHidden()
-        .fixedSize()
-        .disabled(model.cameras.isEmpty)
-    }
-
-    private var selectionBinding: Binding<String?> {
-        Binding(
-            get: { model.selectedCameraID },
-            set: { model.selectedCameraID = $0 })
-    }
-
-    // MARK: - Empty state (no adjustable settings)
-
-    @ViewBuilder
-    private var emptyStateView: some View {
-        if let empty = model.emptyState {
-            // A grouped Form has no reliable intrinsic height, so the picker row's measured
-            // bottom edge marks where the free region below the card begins.
-            GeometryReader { geo in
-                VStack(spacing: 0) {
-                    Color.clear
-                        .frame(height: max(0, pickerRowBottom - geo.frame(in: .global).minY))
-                    ContentUnavailableView {
-                        Label { Text(empty.title) } icon: { Image(systemName: empty.systemImage) }
-                    } description: {
-                        Text(empty.description)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .scrollIndicators(.never)
-                    .scrollDisabled(true)
-                }
-            }
-            .allowsHitTesting(false)
-        }
-    }
-
-    // MARK: - Footer (persistence: reapply toggle + reset)
-
-    private var footer: some View {
-        HStack(spacing: 10) {
-            Toggle("Reapply on connect", isOn: reapplyBinding).toggleStyle(.checkbox)
-                .disabled(!model.showsControls)
-            Spacer()
-            Button("Reset to Defaults") { showingResetAlert = true }
-                .disabled(!model.showsControls)
-        }
-        .padding(14)
         .alert("Reset \(model.selectedCamera?.name ?? "camera") to defaults?",
                isPresented: $showingResetAlert) {
             Button("Reset", role: .destructive) { model.resetToDefaults() }
@@ -210,10 +50,77 @@ struct ContentView: View {
         }
     }
 
-    private var reapplyBinding: Binding<Bool> {
-        Binding(
-            get: { model.reapplyOnConnect },
-            set: { model.setReapply($0) })
+    // MARK: - Compact vertical layout
+
+    private func compactLayout(width: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            ViewfinderView()
+                .frame(maxWidth: .infinity)
+                .frame(height: compactPreviewHeight(for: width))
+                .padding([.top, .horizontal], 14)
+                .padding(.bottom, 12)
+            scrollableInspector
+            FooterBar(model: model, showingResetAlert: $showingResetAlert)
+        }
+    }
+
+    /// Viewfinder height in the compact column: the aspect-correct height for the available
+    /// width (minus the 14pt side insets), capped so tall formats never crowd out the controls.
+    private func compactPreviewHeight(for width: CGFloat) -> CGFloat {
+        min(400, max(120, (width - 28) / previewAspectRatio))
+    }
+
+    // MARK: - Wide studio split
+
+    private var wideLayout: some View {
+        HStack(spacing: 0) {
+            ViewfinderView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(14)
+            VStack(spacing: 0) {
+                scrollableInspector
+                FooterBar(model: model, showingResetAlert: $showingResetAlert)
+                    .frame(width: 340)
+            }
+            .frame(width: 340)
+        }
+    }
+
+    // MARK: - Inspector
+
+    private var scrollableInspector: some View {
+        ScrollView {
+            Group {
+                if model.showsControls {
+                    ControlSectionsView(model: model)
+                } else if model.emptyState != nil {
+                    emptyStateView
+                }
+            }
+            .padding(14)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    @ViewBuilder
+    private var emptyStateView: some View {
+        if let empty = model.emptyState {
+            ContentUnavailableView {
+                Label { Text(empty.title) } icon: { Image(systemName: empty.systemImage) }
+            } description: {
+                Text(empty.description)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 260)
+        }
+    }
+
+    private var previewAspectRatio: CGFloat {
+        if model.selectedCamera != nil, model.cameraAccess == .authorized,
+           let ratio = model.preview.aspectRatio {
+            return ratio
+        }
+        return 16.0 / 9.0
     }
 }
 
@@ -221,6 +128,7 @@ struct ContentView: View {
 #Preview("Controllable camera") {
     ContentView()
         .environment(AppModel.preview())
+        .frame(width: 580, height: 780)
 }
 
 #Preview("Uncontrollable (built-in)") {
@@ -228,30 +136,36 @@ struct ContentView: View {
         .environment(AppModel.preview(
             selected: PreviewFixtures.builtInCamera.id,
             controls: PreviewFixtures.unsupportedControls))
+        .frame(width: 580, height: 780)
 }
 
 #Preview("Controllable, no controls") {
     ContentView()
         .environment(AppModel.preview(controls: PreviewFixtures.unsupportedControls))
+        .frame(width: 580, height: 780)
 }
 
 #Preview("Partial support") {
     ContentView()
         .environment(AppModel.preview(controls: PreviewFixtures.partialControls))
+        .frame(width: 580, height: 780)
 }
 
 #Preview("No camera") {
     ContentView()
         .environment(AppModel.preview(cameras: [], selected: nil, controls: []))
+        .frame(width: 580, height: 780)
 }
 
 #Preview("Access denied") {
     ContentView()
         .environment(AppModel.preview(access: .denied))
+        .frame(width: 580, height: 780)
 }
 
 #Preview("Access restricted") {
     ContentView()
         .environment(AppModel.preview(access: .restricted))
+        .frame(width: 580, height: 780)
 }
 #endif

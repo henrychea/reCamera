@@ -11,12 +11,18 @@ import SwiftUI
 import AppKit
 
 enum WindowMetrics {
-    /// The one fixed dimension: the System Settings-style content width.
-    static let width: CGFloat = 560
-    /// Floor the user can shrink the window to (keeps preview + picker + footer usable).
+    /// Compact-mode default content width; the window opens here.
+    static let defaultWidth: CGFloat = 580
+    /// Floor the user can shrink the window to (compact layout, all chrome usable).
+    static let minWidth: CGFloat = 520
+    /// At or above this width the UI switches to the wide studio split layout.
+    static let splitThreshold: CGFloat = 820
+    /// Ceiling for the wide studio layout.
+    static let maxWidth: CGFloat = 1400
+    /// Floor the user can shrink the window height to.
     static let minHeight: CGFloat = 580
     /// Preferred opening height, before the screen clamp.
-    static let preferredHeight: CGFloat = 760
+    static let preferredHeight: CGFloat = 780
 
     /// Default height used on first launch only: the preferred height, clamped so the whole
     /// window fits within the main screen's usable area (menu bar + Dock already excluded from
@@ -27,7 +33,7 @@ enum WindowMetrics {
     }()
 
     /// UserDefaults key AppKit writes the autosaved frame under (`"NSWindow Frame " + name`).
-    static let autosaveName = "CamControlMain"
+    static let autosaveName = "reCameraMain"
 }
 
 /// Dock presence follows the main window (spec: regular app while it's open, menu-bar

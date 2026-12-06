@@ -6,7 +6,7 @@
 import Foundation
 import os
 
-private let log = Logger(subsystem: "net.codecrete.CamControl", category: "UVCVideoDevice")
+private let log = Logger(subsystem: "com.henrychea.reCamera", category: "UVCVideoDevice")
 
 /// Controller for a USB device supporting the USB Video Class (UVC).
 ///

@@ -15,18 +15,18 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>CFBundleName</key>
-	<string>CamControl</string>
+	<string>re:Camera</string>
 	<key>CFBundleDisplayName</key>
-	<string>CamControl</string>
+	<string>re:Camera</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Copyright © 2026 Manuel Bleichenbacher</string>
+	<string>© 2026 Henry Chea</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>NSCameraUsageDescription</key>
-	<string>CamControl shows a live preview of the selected camera so you can see your adjustments in real time.</string>
+	<string>re:Camera shows a live preview of the selected camera so you can see your adjustments in real time.</string>
 </dict>
 </plist>

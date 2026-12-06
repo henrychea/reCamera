@@ -16,7 +16,7 @@ import SwiftUI
 import AVFoundation
 import os
 
-private let log = Logger(subsystem: "net.codecrete.CamControl", category: "AppModel")
+private let log = Logger(subsystem: "com.henrychea.reCamera", category: "AppModel")
 
 /// The "nothing to adjust here" empty state shown in place of the control sections.
 /// Title and icon are fixed; only the one-line reason differs (not-USB vs. USB-but-empty).
@@ -136,6 +136,19 @@ final class AppModel {
     /// True when at least one control row renders — drives showing the Form sections.
     var showsControls: Bool { totalRenderableRows > 0 }
 
+    /// True when any supported control's value differs from its hardware default.
+    var hasModifiedControls: Bool {
+        controls.values.contains { $0.supported && !$0.isAtDefault }
+    }
+
+    /// True while an edit awaits its settle read-back with autosave on.
+    var isSavingPending: Bool { settleTask != nil && reapplyOnConnect }
+
+    /// The control currently being adjusted — drives the viewfinder HUD toast. Auto-clears
+    /// 650ms after the last `beginAdjustment`, so the toast fades cleanly.
+    private(set) var activeAdjustment: ControlID?
+    private var adjustmentTask: Task<Void, Never>?
+
     // MARK: - Derived: persistence
 
     /// The values a save persists: every currently-supported control's current value,
@@ -154,12 +167,12 @@ final class AppModel {
         guard let cam = selectedCamera else { return nil }          // no selection → blank
         if !cam.isControllable {
             return EmptyState(description:
-                "This camera’s settings can’t be adjusted by CamControl. Only cameras connected via USB can be controlled.")
+                "This camera’s settings can’t be adjusted by re:Camera. Only cameras connected via USB can be controlled.")
         }
         guard !isLoadingControls else { return nil }                // discovering → blank
         return totalRenderableRows == 0
             ? EmptyState(description:
-                "This camera doesn’t expose any settings that CamControl can adjust.")
+                "This camera doesn’t expose any settings that re:Camera can adjust.")
             : nil
     }
 
@@ -318,6 +331,39 @@ final class AppModel {
             self.settleTask = nil
             self.saveIfReapplying()
         }
+    }
+
+    // MARK: - Transient adjustment state
+
+    /// Marks `id` as the control under adjustment (drives the HUD toast) and re-arms the
+    /// 650ms auto-clear.
+    func beginAdjustment(_ id: ControlID) {
+        activeAdjustment = id
+        adjustmentTask?.cancel()
+        adjustmentTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(650))
+            guard !Task.isCancelled, let self else { return }
+            if self.activeAdjustment == id { self.activeAdjustment = nil }
+        }
+    }
+
+    /// Clears `id` from the adjustment slot immediately if it is still current.
+    func endAdjustment(_ id: ControlID) {
+        adjustmentTask?.cancel()
+        adjustmentTask = nil
+        if activeAdjustment == id { activeAdjustment = nil }
+    }
+
+    /// Writes a single control back to its hardware default (`GET_DEF` range entry).
+    func resetControl(_ id: ControlID) {
+        guard let range = controls[id]?.range else { return }
+        setValue(range.default, for: id)
+    }
+
+    /// Updates both Pan/Tilt axes from the 2D pad.
+    func setPanTilt(pan: Int64, tilt: Int64) {
+        if controls[.pan]?.supported ?? false { setValue(pan, for: .pan) }
+        if controls[.tilt]?.supported ?? false { setValue(tilt, for: .tilt) }
     }
 
     /// Saves an edit whose settle read-back hasn't run yet, using the in-memory values (there

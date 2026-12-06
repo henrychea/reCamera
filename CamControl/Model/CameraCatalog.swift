@@ -16,7 +16,7 @@
 import AVFoundation
 import os
 
-private let log = Logger(subsystem: "net.codecrete.CamControl", category: "CameraCatalog")
+private let log = Logger(subsystem: "com.henrychea.reCamera", category: "CameraCatalog")
 
 /// One AVFoundation camera, identified by its port-dependent session identity
 /// (`AVCaptureDevice.uniqueID`). A pure value type — the backing `AVCaptureDevice`

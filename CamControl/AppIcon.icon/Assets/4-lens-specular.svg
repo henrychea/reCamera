@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="spec" x1="0.25" y1="0.2" x2="0.75" y2="0.7">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="specInner" x1="0.3" y1="0.25" x2="0.75" y2="0.6">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.40"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="glint" x1="1" y1="0.25" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#9CCBFF" stop-opacity="0.10"/>
+      <stop offset="0.45" stop-color="#4DA8FF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#4DA8FF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="dotGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0.3" stop-color="#4DA8FF" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#4DA8FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M414.0 342.3 A196 196 0 0 0 330.3 438.6" fill="none" stroke="url(#spec)" stroke-width="26" stroke-linecap="round"/>
+  <path d="M410.3 349.2 A192 192 0 0 0 345.7 416.0" fill="none" stroke="url(#specInner)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M579.7 698.1 A198 198 0 0 0 663.7 639.3" fill="none" stroke="url(#glint)" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="758" cy="266" r="42" fill="url(#dotGlow)"/>
+  <circle cx="758" cy="266" r="18" fill="#4DA8FF"/>
+  <circle cx="758" cy="266" r="18" fill="none" stroke="#BFDFFF" stroke-opacity="0.6" stroke-width="2.5"/>
+</svg>
