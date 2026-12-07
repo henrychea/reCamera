@@ -7,7 +7,7 @@
 	<key>destination</key>
 	<string>export</string>
 	<key>teamID</key>
-	<string>4H9ZA7X4C4</string>
+	<string>YOUR_TEAM_ID</string>
 	<key>signingStyle</key>
 	<string>automatic</string>
 </dict>

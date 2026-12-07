@@ -31,6 +31,7 @@ struct PrecisionSlider: View {
             .accessibilityValue(state.displayText)
             .accessibilityAdjustableAction(adjust(state))
             .focusable()
+            .focusEffectDisabled()
             .onKeyPress { press in handleKey(press, state: state) }
             .onHover { isHovering = $0 }
             .onChange(of: model.activeAdjustment) { _, active in

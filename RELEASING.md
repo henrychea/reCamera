@@ -1,12 +1,11 @@
 # Releasing
 
-How to build a signed, notarized `CamControl-<version>.dmg` for direct distribution.
+How to build a signed, notarized `reCamera-<version>.dmg` for direct distribution.
 Run all commands from the repository root.
 
 ## One-time setup
 
-1. Install a **Developer ID Application** certificate (with its private key) in the login keychain.
-   Check that it is available:
+1. Install a **Developer ID Application** certificate (with its private key) in the login keychain:
 
    ```bash
    security find-identity -v -p codesigning
@@ -18,15 +17,14 @@ Run all commands from the repository root.
 3. Store the notarization credentials in the keychain under the profile `notary`:
 
    ```bash
-   xcrun notarytool store-credentials notary --apple-id <apple-id> --team-id 4H9ZA7X4C4
+   xcrun notarytool store-credentials notary --apple-id <apple-id> --team-id <team-id>
    ```
 
-   The command prompts for the app-specific password.
+4. Set your Apple Team ID in `ExportOptions.plist`.
 
 ## 1. Bump the version
 
-Edit `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, then regenerate
-the Xcode project and commit:
+Edit `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, regenerate the Xcode project, and commit:
 
 ```bash
 xcodegen generate
@@ -37,7 +35,7 @@ git commit -am "Version <version>"
 
 ```bash
 VERSION=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)
-IDENTITY="Developer ID Application: Manuel Bleichenbacher (4H9ZA7X4C4)"
+IDENTITY="Developer ID Application: <Your Name> (<team-id>)"
 PROFILE=notary
 OUT=build/release
 echo "$VERSION"
@@ -52,87 +50,36 @@ xcodebuild test -project CamControl.xcodeproj -scheme CamControlTests -destinati
 
 ## 4. Archive and export
 
-`ExportOptions.plist` exports with the `developer-id` method, so the app is signed
-with the Developer ID certificate, hardened runtime and a secure timestamp.
-
 ```bash
 xcodebuild archive -project CamControl.xcodeproj -scheme CamControl \
-    -configuration Release -archivePath "$OUT/CamControl.xcarchive"
+    -configuration Release -archivePath "$OUT/reCamera.xcarchive"
 
-xcodebuild -exportArchive -archivePath "$OUT/CamControl.xcarchive" \
+xcodebuild -exportArchive -archivePath "$OUT/reCamera.xcarchive" \
     -exportPath "$OUT/export" -exportOptionsPlist ExportOptions.plist \
     -allowProvisioningUpdates
 ```
 
-## 5. Create the DMG
-
-The DMG contains the app and an `Applications` link for drag-to-install.
+## 5. Create, sign, and notarize the DMG
 
 ```bash
 mkdir -p "$OUT/dmg"
-cp -R "$OUT/export/CamControl.app" "$OUT/dmg/"
+cp -R "$OUT/export/reCamera.app" "$OUT/dmg/"
 ln -s /Applications "$OUT/dmg/Applications"
 
-hdiutil create -volname "CamControl" -srcfolder "$OUT/dmg" \
-    -ov -format ULFO "$OUT/CamControl-$VERSION.dmg"
+hdiutil create -volname "re:Camera" -srcfolder "$OUT/dmg" \
+    -ov -format ULFO "$OUT/reCamera-$VERSION.dmg"
+
+codesign --sign "$IDENTITY" --timestamp "$OUT/reCamera-$VERSION.dmg"
+xcrun notarytool submit "$OUT/reCamera-$VERSION.dmg" --keychain-profile "$PROFILE" --wait
+xcrun stapler staple "$OUT/reCamera-$VERSION.dmg"
 ```
 
-## 6. Sign the DMG
+## 6. Verify and publish
 
 ```bash
-codesign --sign "$IDENTITY" --timestamp "$OUT/CamControl-$VERSION.dmg"
-```
-
-## 7. Notarize and staple
-
-Notarizing the DMG also notarizes the app inside it.
-
-```bash
-xcrun notarytool submit "$OUT/CamControl-$VERSION.dmg" --keychain-profile "$PROFILE" --wait
-xcrun stapler staple "$OUT/CamControl-$VERSION.dmg"
-```
-
-If the status is `Invalid`, show the reason with:
-
-```bash
-xcrun notarytool log <submission-id> --keychain-profile "$PROFILE"
-```
-
-## 8. Verify
-
-```bash
-spctl -a -vv -t open --context context:primary-signature "$OUT/CamControl-$VERSION.dmg"
-xcrun stapler validate "$OUT/CamControl-$VERSION.dmg"
-```
-
-`spctl` must report `accepted` and `source=Notarized Developer ID`.
-
-## 9. Tag
-
-```bash
+spctl -a -vv -t open --context context:primary-signature "$OUT/reCamera-$VERSION.dmg"
+xcrun stapler validate "$OUT/reCamera-$VERSION.dmg"
 git tag "v$VERSION"
 git push origin "v$VERSION"
+gh release create "v$VERSION" "$OUT/reCamera-$VERSION.dmg" --title "re:Camera $VERSION"
 ```
-
-## 10. Publish
-
-```bash
-gh release create "v$VERSION" "$OUT/CamControl-$VERSION.dmg" --title "CamControl $VERSION"
-```
-
-## 11. Update the Homebrew cask
-
-The cask lives in [manuelbl/homebrew-tap](https://github.com/manuelbl/homebrew-tap) at
-`Casks/camcontrol.rb`. Set its `version` and `sha256` to the new release, then check and push:
-
-```bash
-SHA=$(shasum -a 256 "$OUT/CamControl-$VERSION.dmg" | cut -d ' ' -f 1)
-TAP=$(brew --repo manuelbl/tap)
-sed -i '' -e "s/^  version \".*\"/  version \"$VERSION\"/" \
-    -e "s/^  sha256 \".*\"/  sha256 \"$SHA\"/" "$TAP/Casks/camcontrol.rb"
-brew audit --cask --online manuelbl/tap/camcontrol
-git -C "$TAP" commit -am "camcontrol $VERSION"
-git -C "$TAP" push
-```
-
-`brew --repo` requires the tap to be installed once with `brew tap manuelbl/tap`.
